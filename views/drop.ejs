@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add job photos — <%= biz.name %></title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#111827;background:#f9fafb}
+  main{max-width:520px;margin:0 auto;padding:24px 16px}
+  h1{font-size:22px} p.sub{color:#6b7280}
+  label{display:block;font-weight:700;margin:18px 0 6px}
+  input[type=file]{width:100%;padding:16px;border:2px dashed #9ca3af;border-radius:12px;background:#fff;font:inherit}
+  input[type=text]{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
+  button{width:100%;margin-top:20px;padding:16px;border:0;border-radius:12px;background:<%= biz.accent_color %>;color:#fff;font-size:17px;font-weight:700}
+  .sent{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:14px;margin:16px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1><%= biz.name %></h1>
+  <p class="sub">Finished a job? Add its before &amp; after photos here and they'll be published on your gallery.</p>
+  <% if (sent) { %><p class="sent">Received — thanks! Your photos will go live after a quick review.</p><% } %>
+  <form method="post" enctype="multipart/form-data">
+    <label>Before photo<input type="file" name="before" accept="image/*" required></label>
+    <label>After photo<input type="file" name="after" accept="image/*" required></label>
+    <label>Caption (optional)<input type="text" name="caption" placeholder="Driveway soft wash — Tampa"></label>
+    <label>Service (optional)<input type="text" name="service" placeholder="House wash"></label>
+    <button type="submit">Send photos</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,254 @@
+import express from 'express';
+import multer from 'multer';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDb, newToken, slugify } from './db.js';
+import { processPair, deleteImages, thumbOf } from './storage.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
+const UPLOADS_DIR = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : path.join(DATA_DIR, 'uploads');
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+const db = openDb(path.join(DATA_DIR, 'showproof.sqlite'));
+
+// Seed one sample business on first boot so the template is demoable instantly.
+if (db.prepare('SELECT COUNT(*) c FROM businesses').get().c === 0) {
+  db.prepare(`INSERT INTO businesses (name, slug, city, service_area, phone, email, avg_job_value, is_preview, drop_token)
+    VALUES ('Sunshine Pressure Washing','sunshine-pressure-washing','Tampa','Tampa Bay','(813) 555-0100','',300,1,?)`)
+    .run(newToken());
+}
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('trust proxy', 1);
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(express.json({ limit: '100kb' }));
+// sendBeacon/fetch text bodies: parse JSON sent as text/plain
+app.use((req, res, next) => {
+  if (req.is('text/plain') && typeof req.body === 'object' && !Object.keys(req.body).length) {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => { try { req.body = JSON.parse(raw || '{}'); } catch { req.body = {}; } next(); });
+  } else next();
+});
+app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
+app.use('/widget.js', express.static(path.join(__dirname, 'public', 'widget.js'), {
+  setHeaders: (res) => res.setHeader('Content-Type', 'application/javascript'),
+}));
+
+// --- tiny in-memory rate limiter (enough for one instance) ---
+function rateLimit(max, windowMs = 60000) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const key = `${req.ip}:${req.path}`;
+    const now = Date.now();
+    const arr = (hits.get(key) || []).filter((t) => now - t < windowMs);
+    if (arr.length >= max) return res.status(429).json({ error: 'slow down' });
+    arr.push(now);
+    hits.set(key, arr);
+    if (hits.size > 10000) hits.clear();
+    next();
+  };
+}
+
+// --- admin auth: HTTP Basic, single admin ---
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+const ADMIN_PASS = process.env.ADMIN_PASS || 'showproof-dev-change-me';
+function requireAdmin(req, res, next) {
+  const [u, p] = Buffer.from(req.headers.authorization?.split(' ')[1] || '', 'base64').toString().split(':');
+  if (u === ADMIN_USER && p === ADMIN_PASS) return next();
+  res.setHeader('WWW-Authenticate', 'Basic realm="ShowProof Admin"');
+  return res.status(401).send('Admin login required');
+}
+
+// --- uploads: memory buffer, real validation happens in Sharp ---
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith('image/')),
+});
+const pairUpload = upload.fields([{ name: 'before', maxCount: 1 }, { name: 'after', maxCount: 1 }]);
+function pairMiddleware(req, res, next) {
+  pairUpload(req, res, (err) => {
+    if (err) return res.status(400).send(err.code === 'LIMIT_FILE_SIZE' ? 'File over 10MB' : 'Upload failed');
+    if (!req.files?.before?.[0] || !req.files?.after?.[0]) return res.status(400).send('Before and after photos both required');
+    next();
+  });
+}
+
+// --- helpers ---
+const bizBySlug = (slug) => db.prepare('SELECT * FROM businesses WHERE slug=?').get(slug);
+const bizById = (id) => db.prepare('SELECT * FROM businesses WHERE id=?').get(id);
+const sanitizeColor = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#0f766e';
+const clean = (v, n = 500) => String(v ?? '').trim().slice(0, n);
+const wantsJson = (req) => (req.headers.accept || '').includes('application/json') || req.is('application/json');
+
+async function savePair(req, businessId, status) {
+  const { before_url, after_url } = await processPair(
+    req.files.before[0].buffer, req.files.after[0].buffer, UPLOADS_DIR);
+  db.prepare(`INSERT INTO transformations (business_id, before_url, after_url, caption, service, status)
+    VALUES (?,?,?,?,?,?)`)
+    .run(businessId, before_url, after_url, clean(req.body.caption, 200), clean(req.body.service, 100), status);
+}
+
+async function notifyOwner(biz, lead) {
+  const text = [
+    `New quote request for ${biz.name} (${lead.source}):`,
+    `Name: ${lead.name}`, `Phone: ${lead.phone}`,
+    lead.service && `Service: ${lead.service}`, lead.address && `Address: ${lead.address}`,
+    lead.message && `Message: ${lead.message}`,
+    ``, `Reply fast — call/text ${lead.phone} with your quote.`,
+  ].filter(Boolean).join('\n');
+  if (!process.env.RESEND_API_KEY || !biz.email) {
+    console.log(`[lead email skipped: no RESEND_API_KEY or business email]\n${text}`);
+    return;
+  }
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: process.env.MAIL_FROM || 'ShowProof <onboarding@resend.dev>', to: biz.email, subject: `New quote request — ${biz.name}`, text }),
+  }).catch((e) => console.error('lead email failed:', e.message));
+}
+
+// --- home: list of live/preview galleries ---
+app.get('/', (req, res) => {
+  const businesses = db.prepare('SELECT * FROM businesses ORDER BY name').all();
+  res.type('html').send(`<!doctype html><title>ShowProof</title><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px">
+    <h1>ShowProof</h1><p>Before/after galleries for local service businesses.</p><ul>${
+      businesses.map((b) => `<li><a href="/g/${b.slug}">${b.name}</a> — ${b.city}</li>`).join('') || '<li>No businesses yet. <a href="/admin">Open admin</a></li>'}</ul></body>`);
+});
+
+// --- hosted gallery page ---
+app.get('/g/:slug', (req, res) => {
+  const biz = bizBySlug(req.params.slug);
+  if (!biz) return res.status(404).send('Gallery not found');
+  const items = db.prepare(`SELECT * FROM transformations WHERE business_id=? AND status='live' ORDER BY sort_order, id DESC`).all(biz.id);
+  res.render('gallery', {
+    biz: { ...biz, tel: biz.phone.replace(/[^+\d]/g, '') },
+    items, thumbOf, sent: req.query.sent === '1',
+  });
+});
+
+// --- public JSON + leads + beacons ---
+app.get('/api/public/:slug', (req, res) => {
+  const biz = bizBySlug(req.params.slug);
+  if (!biz) return res.status(404).json({ error: 'not found' });
+  const items = db.prepare(`SELECT * FROM transformations WHERE business_id=? AND status='live' ORDER BY sort_order, id DESC`)
+    .all(biz.id).map((t) => ({
+      before: t.before_url, after: t.after_url,
+      beforeThumb: thumbOf(t.before_url), afterThumb: thumbOf(t.after_url),
+      caption: t.caption, service: t.service,
+    }));
+  res.json({
+    business: { name: biz.name, city: biz.city, phone: biz.phone, accentColor: biz.accent_color },
+    transformations: items,
+  });
+});
+
+app.post('/api/public/:slug/leads', rateLimit(10), async (req, res) => {
+  const biz = bizBySlug(req.params.slug);
+  if (!biz) return res.status(404).json({ error: 'not found' });
+  if (req.body.website) return res.json({ ok: true }); // honeypot
+  const lead = {
+    business_id: biz.id, name: clean(req.body.name, 120), phone: clean(req.body.phone, 40),
+    service: clean(req.body.service, 100), address: clean(req.body.address, 200),
+    message: clean(req.body.message, 1000), source: clean(req.body.source, 40) || 'web',
+  };
+  if (!lead.name || !lead.phone) return res.status(400).json({ error: 'name and phone required' });
+  db.prepare(`INSERT INTO leads (business_id,name,phone,service,address,message,source) VALUES (?,?,?,?,?,?,?)`)
+    .run(lead.business_id, lead.name, lead.phone, lead.service, lead.address, lead.message, lead.source);
+  await notifyOwner(biz, lead);
+  if (wantsJson(req)) return res.json({ ok: true });
+  return res.redirect(`/g/${biz.slug}?sent=1#quote`);
+});
+
+app.post('/api/public/:slug/events', rateLimit(120), (req, res) => {
+  const biz = bizBySlug(req.params.slug);
+  if (!biz || !['view', 'call_click', 'quote_click'].includes(req.body.type)) return res.status(400).json({ error: 'bad event' });
+  db.prepare('INSERT INTO events (business_id, type) VALUES (?,?)').run(biz.id, req.body.type);
+  res.json({ ok: true });
+});
+
+// --- client drop zone (token link, no login) ---
+app.get('/drop/:token', (req, res) => {
+  const biz = db.prepare('SELECT * FROM businesses WHERE drop_token=?').get(req.params.token);
+  if (!biz) return res.status(404).send('Link not found or expired');
+  res.render('drop', { biz, sent: req.query.sent === '1' });
+});
+app.post('/drop/:token', rateLimit(20), pairMiddleware, async (req, res) => {
+  const biz = db.prepare('SELECT * FROM businesses WHERE drop_token=?').get(req.params.token);
+  if (!biz) return res.status(404).send('Link not found or expired');
+  try { await savePair(req, biz.id, 'pending'); }
+  catch { return res.status(400).send('Could not read those images. Please try JPG/PNG photos.'); }
+  res.redirect(`/drop/${req.params.token}?sent=1`);
+});
+
+// --- admin ---
+app.get('/admin', requireAdmin, (req, res) => {
+  const businesses = db.prepare('SELECT * FROM businesses ORDER BY name').all().map((b) => {
+    const counts = { view: 0, call_click: 0, quote_click: 0 };
+    for (const r of db.prepare(`SELECT type, COUNT(*) n FROM events WHERE business_id=? AND created_at >= datetime('now','-30 days') GROUP BY type`).all(b.id))
+      counts[r.type] = r.n;
+    return { ...b, counts };
+  });
+  const pending = db.prepare(`SELECT t.*, b.name biz_name FROM transformations t JOIN businesses b ON b.id=t.business_id WHERE t.status='pending' ORDER BY t.id DESC`).all();
+  const leads = db.prepare(`SELECT l.*, b.name biz_name FROM leads l JOIN businesses b ON b.id=l.business_id ORDER BY l.id DESC LIMIT 100`).all();
+  res.render('admin', { businesses, pending, leads, thumbOf, error: req.query.error || '' });
+});
+
+app.post('/admin/businesses', requireAdmin, (req, res) => {
+  let slug = slugify(req.body.slug || req.body.name);
+  if (bizBySlug(slug)) slug = `${slug}-${Date.now() % 100000}`;
+  db.prepare(`INSERT INTO businesses (name,slug,city,service_area,phone,email,avg_job_value,accent_color,is_preview,drop_token)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(clean(req.body.name, 120), slug, clean(req.body.city, 80), clean(req.body.service_area, 120),
+      clean(req.body.phone, 40), clean(req.body.email, 120), parseFloat(req.body.avg_job_value) || null,
+      sanitizeColor(req.body.accent_color), req.body.is_preview ? 1 : 0, newToken());
+  res.redirect('/admin');
+});
+
+app.post('/admin/businesses/:id/delete', requireAdmin, async (req, res) => {
+  const biz = bizById(req.params.id);
+  if (biz) {
+    for (const t of db.prepare('SELECT * FROM transformations WHERE business_id=?').all(biz.id))
+      await deleteImages(UPLOADS_DIR, t.before_url, t.after_url);
+    db.prepare('DELETE FROM transformations WHERE business_id=?').run(biz.id);
+    db.prepare('DELETE FROM leads WHERE business_id=?').run(biz.id);
+    db.prepare('DELETE FROM events WHERE business_id=?').run(biz.id);
+    db.prepare('DELETE FROM businesses WHERE id=?').run(biz.id);
+  }
+  res.redirect('/admin');
+});
+
+app.post('/admin/transformations', requireAdmin, pairMiddleware, async (req, res) => {
+  const biz = bizById(req.body.business_id);
+  if (!biz) return res.status(400).send('Pick a business');
+  try { await savePair(req, biz.id, req.body.status === 'pending' ? 'pending' : 'live'); }
+  catch { return res.status(400).send('Could not read those images. Please try JPG/PNG photos.'); }
+  res.redirect('/admin');
+});
+
+app.post('/admin/transformations/:id/publish', requireAdmin, (req, res) => {
+  db.prepare("UPDATE transformations SET status='live' WHERE id=?").run(req.params.id);
+  res.redirect('/admin');
+});
+app.post('/admin/transformations/:id/delete', requireAdmin, async (req, res) => {
+  const t = db.prepare('SELECT * FROM transformations WHERE id=?').get(req.params.id);
+  if (t) await deleteImages(UPLOADS_DIR, t.before_url, t.after_url);
+  db.prepare('DELETE FROM transformations WHERE id=?').run(req.params.id);
+  res.redirect('/admin');
+});
+
+app.post('/admin/leads/:id/status', requireAdmin, (req, res) => {
+  if (['new', 'booked', 'lost'].includes(req.body.status))
+    db.prepare('UPDATE leads SET status=? WHERE id=?').run(req.body.status, req.params.id);
+  res.redirect('/admin');
+});
+
+app.use((req, res) => res.status(404).send('Not found'));
+app.use((err, req, res, next) => { console.error(err); res.status(500).send('Something broke'); });
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => console.log(`ShowProof listening on ${PORT} (data: ${DATA_DIR})`));

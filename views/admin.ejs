@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShowProof Admin</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#111827;background:#f3f4f6}
+  main{max-width:920px;margin:0 auto;padding:20px 14px 60px}
+  h1{font-size:22px} h2{font-size:17px;margin:28px 0 10px}
+  section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:560px){.row{grid-template-columns:1fr}}
+  button{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+  button.danger{background:#b91c1c} button.ghost{background:#fff;color:#111827;border:1px solid #d1d5db}
+  .badge{background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
+  .counts{font-size:13px;color:#374151} .thumb{width:72px;height:54px;object-fit:cover;border-radius:6px}
+  .err{background:#fee2e2;padding:10px;border-radius:8px} form.inline{display:inline}
+  .muted{color:#6b7280;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>ShowProof Admin</h1>
+  <% if (error) { %><p class="err"><%= error %></p><% } %>
+
+  <h2>Businesses (last 30 days)</h2>
+  <section>
+    <table>
+      <tr><th>Business</th><th>Views / Calls / Quotes</th><th>Links</th><th></th></tr>
+      <% businesses.forEach((b) => { %>
+      <tr data-biz-id="<%= b.id %>">
+        <td><strong><%= b.name %></strong> <% if (b.is_preview) { %><span class="badge">PREVIEW</span><% } %><br><span class="muted"><%= b.slug %> · <%= b.city %></span></td>
+        <td class="counts"><%= b.counts.view %> / <%= b.counts.call_click %> / <%= b.counts.quote_click %></td>
+        <td>
+          <a href="/g/<%= b.slug %>" target="_blank">Gallery</a> ·
+          <a href="/drop/<%= b.drop_token %>" target="_blank">Drop zone</a>
+          <div class="muted">Widget: &lt;script src="/widget.js" data-business="<%= b.slug %>"&gt;&lt;/script&gt;</div>
+        </td>
+        <td><form class="inline" method="post" action="/admin/businesses/<%= b.id %>/delete" onsubmit="return confirm('Delete this business and all its photos/leads?')"><button class="danger">Delete</button></form></td>
+      </tr>
+      <% }) %>
+    </table>
+  </section>
+
+  <h2>Add business</h2>
+  <section>
+    <form method="post" action="/admin/businesses">
+      <div class="row">
+        <div><label>Name<input name="name" required></label></div>
+        <div><label>Slug (blank = from name)<input name="slug"></label></div>
+        <div><label>City<input name="city"></label></div>
+        <div><label>Service area<input name="service_area"></label></div>
+        <div><label>Phone<input name="phone"></label></div>
+        <div><label>Owner email (lead alerts)<input name="email" type="email"></label></div>
+        <div><label>Avg job value $<input name="avg_job_value" type="number" min="0" step="1"></label></div>
+        <div><label>Accent color<input name="accent_color" type="color" value="#0f766e"></label></div>
+      </div>
+      <label><input type="checkbox" name="is_preview" value="1" style="width:auto"> Preview (not a paying client yet)</label>
+      <button type="submit">Create business</button>
+    </form>
+  </section>
+
+  <h2>Add before/after pair</h2>
+  <section>
+    <form method="post" action="/admin/transformations" enctype="multipart/form-data">
+      <label>Business<select name="business_id" required>
+        <% businesses.forEach((b) => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %>
+      </select></label>
+      <div class="row">
+        <div><label>Before photo<input type="file" name="before" accept="image/*" required></label></div>
+        <div><label>After photo<input type="file" name="after" accept="image/*" required></label></div>
+        <div><label>Caption<input name="caption" placeholder="Driveway soft wash — Tampa"></label></div>
+        <div><label>Service<input name="service" placeholder="Driveway"></label></div>
+      </div>
+      <label>Status<select name="status"><option value="live">Live now</option><option value="pending">Pending review</option></select></label>
+      <button type="submit">Publish pair</button>
+    </form>
+  </section>
+
+  <h2>Pending photos (from drop zones)</h2>
+  <section>
+    <% if (!pending.length) { %><p class="muted">Nothing pending.</p><% } %>
+    <table>
+      <% pending.forEach((t) => { %>
+      <tr data-tid="<%= t.id %>">
+        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>"> <img class="thumb" src="<%= thumbOf(t.after_url) %>"></td>
+        <td><strong><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
+        <td>
+          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/publish"><button>Publish</button></form>
+          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete"><button class="ghost">Discard</button></form>
+        </td>
+      </tr>
+      <% }) %>
+    </table>
+  </section>
+
+  <h2>Leads</h2>
+  <section>
+    <% if (!leads.length) { %><p class="muted">No leads yet.</p><% } %>
+    <table>
+      <tr><th>When</th><th>Business</th><th>Lead</th><th>Details</th><th>Status</th></tr>
+      <% leads.forEach((l) => { %>
+      <tr>
+        <td class="muted"><%= l.created_at %></td>
+        <td><%= l.biz_name %></td>
+        <td><strong><%= l.name %></strong><br><%= l.phone %></td>
+        <td><%= [l.service, l.address, l.message].filter(Boolean).join(' · ') %><br><span class="muted">source: <%= l.source %></span></td>
+        <td>
+          <form method="post" action="/admin/leads/<%= l.id %>/status">
+            <select name="status" onchange="this.form.submit()">
+              <% ['new','booked','lost'].forEach((s) => { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% }) %>
+            </select>
+          </form>
+        </td>
+      </tr>
+      <% }) %>
+    </table>
+  </section>
+</main>
+</body>
+</html>
