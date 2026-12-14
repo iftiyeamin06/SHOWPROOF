@@ -1,0 +1,27 @@
+# Render Blueprint — apply via Dashboard > New > Blueprint, linked to this repo.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: showproof
+    runtime: node
+    plan: 0.5c-512mb # smallest paid plan; persistent disks are not supported on free instances
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24" # app uses node:sqlite, needs Node >= 22.5
+      - key: DATA_DIR
+        value: /data # persistent disk mount (below)
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        sync: false # prompted in the Render Dashboard at apply time; never commit secrets
+      - key: RESEND_API_KEY
+        sync: false # optional; leave unset until Resend is configured
+      - key: MAIL_FROM
+        value: "ShowProof <onboarding@resend.dev>"
+    disk:
+      name: showproof-data
+      mountPath: /data
+      # sizeGB omitted = Render default (10); raise later as photo storage grows

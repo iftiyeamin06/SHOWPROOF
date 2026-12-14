@@ -104,12 +104,11 @@ Spawns the server on a temp DB/port and verifies: admin auth, business creation,
 
 ## Deployment
 
-Render sketch (~\$7–25/mo):
+The repo ships a [Render Blueprint](https://render.com/docs/blueprint-spec) (`render.yaml`): one web service (`npm install` / `npm start`), Node 24 pinned, a persistent disk mounted at `/data` with `DATA_DIR=/data` (without it, deploys wipe the DB and all photos). It uses the smallest paid plan (`0.5c-512mb`, ~\$7/mo + disk) because persistent disks aren't supported on free instances.
 
-1. Web service: build `npm install`, start `npm start`
-2. **Attach a persistent disk** and set `DATA_DIR=/data` — otherwise deploys wipe the DB and all photos
-3. Set `ADMIN_PASS` and (optionally) `RESEND_API_KEY` + `MAIL_FROM`
-4. Open `/admin`, upload a real prospect's photos, send the preview link
+1. In the Render Dashboard: **New → Blueprint**, connect this GitHub repo, and apply.
+2. When prompted, set `ADMIN_PASS` (add `RESEND_API_KEY` later under Environment when Resend is ready).
+3. Open `/admin`, upload a real prospect's photos, send the preview link.
 
 ## Deliberate shortcuts (V1)
 
