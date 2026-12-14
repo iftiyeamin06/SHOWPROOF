@@ -8,155 +8,340 @@
 <meta property="og:title" content="<%= biz.name %> — Before & After">
 <meta property="og:description" content="Real transformations, real results. Request a quote in one tap.">
 <% if (items[0]) { %><meta property="og:image" content="<%= items[0].after_url %>"><% } %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
 <style>
   :root{
     --accent:<%= biz.accent_color %>;
-    --ink:#101828; --muted:#667085; --line:#eaecf0; --bg:#f4f6f8; --card:#fff;
-    --radius:16px; --shadow:0 1px 3px rgba(16,24,40,.07),0 10px 28px rgba(16,24,40,.07);
+    --ink:#0b1220; --body:#344054; --muted:#667085; --line:#e6e9ee; --bg:#f5f7fa; --card:#fff;
+    --radius:18px; --shadow:0 1px 2px rgba(11,18,32,.06),0 10px 30px rgba(11,18,32,.08);
+    --shadow-lg:0 2px 6px rgba(11,18,32,.08),0 24px 48px rgba(11,18,32,.14);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  body{margin:0;font:16px/1.55 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--body);background:var(--bg);-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:"Manrope","Inter",sans-serif;color:var(--ink);letter-spacing:-.02em}
   a{color:var(--accent)}
   :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+  .reveal{transition:transform .6s ease}
+  html.js .reveal{transform:translateY(14px)}
+  html.js .reveal.in{transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{transition:none}html.js .reveal{transform:none}html{scroll-behavior:auto}}
+
+  /* ---------- top nav ---------- */
+  .topnav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topnav-in{display:flex;align-items:center;gap:12px;height:64px}
+  .avatar{flex:none;width:40px;height:40px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Manrope",sans-serif;font-weight:800;font-size:15px;letter-spacing:.02em}
+  .brand{min-width:0}
+  .brand b{display:block;font-family:"Manrope",sans-serif;color:var(--ink);font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topnav .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:2px solid transparent;transition:filter .15s,transform .1s;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:17px;height:17px;fill:currentColor;flex:none}
+  .btn-accent{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 32%,transparent)}
+  .btn-accent:hover{filter:brightness(1.08)}
+  .btn-ghost{background:#fff;color:var(--accent);border-color:var(--accent)}
+  .btn-ghost:hover{background:color-mix(in srgb,var(--accent) 8%,#fff)}
+  @media(max-width:560px){.topnav .btn-ghost span{display:none}.topnav .btn-ghost{padding:11px 13px}.topnav .btn{white-space:nowrap}.brand{display:none}}
 
   /* ---------- hero ---------- */
-  header{position:relative;overflow:hidden;color:#fff;text-align:center;padding:44px 20px 34px;
-    background:var(--accent);
-    background:linear-gradient(135deg,var(--accent) 0%,color-mix(in srgb,var(--accent) 58%,#000) 130%)}
-  header::before{content:"";position:absolute;inset:0;background:radial-gradient(560px 220px at 50% -60px,rgba(255,255,255,.28),transparent 70%);pointer-events:none}
-  header>*{position:relative}
-  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.85;margin:0 0 10px}
-  .badge{display:inline-block;background:#fff;color:var(--ink);font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 12px;border-radius:999px;margin-bottom:14px}
-  header h1{margin:0 0 8px;font-size:clamp(28px,6vw,42px);line-height:1.12;font-weight:800;letter-spacing:-.02em}
-  .loc{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:16px;opacity:.95}
-  .loc svg{width:17px;height:17px;fill:currentColor;flex:none}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
-  .chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
+  .hero{position:relative;color:#fff;overflow:hidden;background:var(--accent);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 72%,#000) 0%,var(--accent) 55%,color-mix(in srgb,var(--accent) 55%,#fff) 140%)}
+  .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,20,.78) 0%,rgba(5,10,20,.45) 55%,rgba(5,10,20,.25) 100%),linear-gradient(0deg,rgba(5,10,20,.45),transparent 55%)}
+  .hero-in{position:relative;padding:52px 18px 34px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);padding:6px 14px;border-radius:999px;backdrop-filter:blur(4px)}
+  .eyebrow.preview{background:#facc15;border-color:#facc15;color:#111827}
+  .hero h1{color:#fff;font-size:clamp(32px,6vw,54px);line-height:1.06;font-weight:800;margin:20px 0 10px;max-width:640px}
+  .loc{display:flex;align-items:center;gap:7px;margin:0;font-size:17px;color:rgba(255,255,255,.92);font-weight:500}
+  .loc svg{width:18px;height:18px;fill:currentColor;flex:none}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .hero .btn-white{background:#fff;color:var(--ink)}
+  .hero .btn-white:hover{filter:brightness(.96)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;backdrop-filter:blur(4px)}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:10px 34px;margin-top:34px;padding-top:20px;border-top:1px solid rgba(255,255,255,.28)}
+  .hstat b{display:block;font-family:"Manrope",sans-serif;font-size:21px;font-weight:800;color:#fff;line-height:1.15}
+  .hstat span{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 
-  /* ---------- stats strip ---------- */
-  .stats{max-width:960px;margin:-18px auto 0;padding:0 12px;position:relative;z-index:2}
-  .stats-in{display:flex;justify-content:center;gap:0;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 6px}
-  .stat{flex:1;text-align:center;padding:0 8px}
-  .stat + .stat{border-left:1px solid var(--line)}
-  .stat b{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em}
-  .stat span{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  /* ---------- sections ---------- */
+  section.block{padding:44px 0 8px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .sec-head h2{margin:0;font-size:clamp(24px,4vw,32px);font-weight:800}
+  .sec-head p{margin:4px 0 0;color:var(--muted);font-size:15px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px}
+  .fchip{font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid #d0d5dd;background:#fff;color:var(--body);cursor:pointer;transition:all .15s}
+  .fchip:hover{border-color:var(--accent);color:var(--accent)}
+  .fchip.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
-  main{max-width:960px;margin:0 auto;padding:24px 12px 130px}
-  .grid{display:grid;gap:20px}
+  .grid{display:grid;gap:22px}
   @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-
-  /* ---------- transformation cards ---------- */
-  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-  figure.ba{--pos:50%;position:relative;margin:0;aspect-ratio:4/3;background:#eaecf0}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+  .card.hide{display:none}
+  figure.ba{--pos:50%;position:relative;margin:0;aspect-ratio:4/3;background:#e6e9ee}
   figure.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
   figure.ba img.before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
-  figure.ba .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.45);pointer-events:none}
-  figure.ba .handle::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:#111827;font-size:17px;line-height:38px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-  figure.ba .tag{position:absolute;top:10px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(16,24,40,.62);color:#fff;padding:4px 10px;border-radius:999px;pointer-events:none;backdrop-filter:blur(2px)}
+  figure.ba .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.5);pointer-events:none}
+  figure.ba .handle::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#fff;color:#111827;font-size:18px;line-height:40px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+  figure.ba .tag{position:absolute;top:10px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(5,10,20,.62);color:#fff;padding:4px 11px;border-radius:999px;pointer-events:none;backdrop-filter:blur(3px)}
   figure.ba .tag.b{left:10px} figure.ba .tag.a{right:10px}
   figure.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
-  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px}
-  .meta .cap{font-weight:600;font-size:15px}
-  .meta .svc{flex:none;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#fff);border:1px solid color-mix(in srgb,var(--accent) 25%,#fff);padding:4px 10px;border-radius:999px}
-  .empty{border:2px dashed #d0d5dd;border-radius:var(--radius);text-align:center;color:var(--muted);padding:44px 20px;background:#fff}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+  .meta .cap{font-weight:600;font-size:15px;color:var(--ink)}
+  .meta .right{display:flex;align-items:center;gap:8px;flex:none}
+  .svc{font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#fff);border:1px solid color-mix(in srgb,var(--accent) 25%,#fff);padding:4px 10px;border-radius:999px}
+  .lb-btn{font:inherit;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;transition:background .15s,color .15s}
+  .lb-btn:hover{background:var(--accent);color:#fff}
+  .empty{border:2px dashed #d0d5dd;border-radius:var(--radius);text-align:center;color:var(--muted);padding:48px 20px;background:#fff}
 
-  /* ---------- quote form ---------- */
-  section.quote{max-width:560px;margin:30px auto 0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:26px 22px 22px}
-  section.quote h2{margin:0 0 4px;font-size:23px;font-weight:800;letter-spacing:-.01em;text-align:center}
-  section.quote p.sub{margin:0 0 8px;text-align:center;color:var(--muted);font-size:14px}
-  label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
-  input,textarea{width:100%;padding:12px 13px;border:1.5px solid #d0d5dd;border-radius:10px;font:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
+  /* ---------- how it works ---------- */
+  .steps{display:grid;gap:16px}
+  @media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+  .step{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 20px}
+  .step .num{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font-family:"Manrope",sans-serif;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+  .step h3{margin:0 0 6px;font-size:17px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* ---------- quote ---------- */
+  .quote-grid{display:grid;gap:22px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  @media(min-width:840px){.quote-grid{grid-template-columns:1fr 1.15fr}}
+  .q-info{background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000));color:#fff;padding:30px 26px}
+  .q-info h3{color:#fff;margin:0 0 6px;font-size:22px}
+  .q-info p{margin:0 0 20px;color:rgba(255,255,255,.85);font-size:15px}
+  .q-row{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid rgba(255,255,255,.18);font-size:15px}
+  .q-row svg{width:19px;height:19px;fill:currentColor;flex:none;margin-top:2px;opacity:.9}
+  .q-row b{display:block;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+  .q-row a{color:#fff;text-decoration:none;font-weight:700}
+  .q-form{padding:28px 26px 24px}
+  .q-form h3{margin:0 0 4px;font-size:22px}
+  .q-form .sub{margin:0 0 6px;color:var(--muted);font-size:14.5px}
+  label{display:block;font-size:14px;font-weight:600;color:var(--ink);margin:13px 0 5px}
+  input,textarea{width:100%;padding:12px 13px;border:1.5px solid #d0d5dd;border-radius:11px;font:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
   input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
-  button.cta{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .1s,filter .15s}
-  button.cta:hover{filter:brightness(1.07)} button.cta:active{transform:scale(.99)}
+  button.cta{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent);transition:filter .15s,transform .1s}
+  button.cta:hover{filter:brightness(1.08)} button.cta:active{transform:scale(.99)}
   .sent{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;margin:0 0 6px;color:#065f46;font-weight:600}
   .fineprint{text-align:center;color:var(--muted);font-size:12.5px;margin:12px 0 0}
+  .hp{position:absolute;left:-9999px;top:-9999px}
 
-  /* ---------- sticky CTA + footer ---------- */
-  .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(16,24,40,.08)}
-  .bar a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px 10px;border-radius:12px;font-weight:800;text-decoration:none;font-size:16px}
+  /* ---------- footer / mobile bar / lightbox ---------- */
+  footer{background:var(--ink);color:#aeb6c2;margin-top:56px;padding:34px 0 90px;text-align:center;font-size:14px}
+  @media(min-width:900px){footer{padding-bottom:34px}}
+  footer .fname{font-family:"Manrope",sans-serif;color:#fff;font-weight:800;font-size:17px;margin-bottom:6px}
+  footer a{color:#fff;text-decoration:none;font-weight:600}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(11,18,32,.1)}
+  @media(min-width:900px){.bar{display:none}}
+  .bar a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;border-radius:12px;font-weight:800;text-decoration:none;font-size:16px}
   .bar svg{width:18px;height:18px;fill:currentColor;flex:none}
   .bar .call{border:2px solid var(--accent);color:var(--accent);background:#fff}
-  .bar .quote{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
-  footer{text-align:center;color:#98a2b3;font-size:13px;padding:0 16px 26px}
-  .hp{position:absolute;left:-9999px;top:-9999px}
+  .bar .quote{background:var(--accent);color:#fff}
+
+  .lightbox{position:fixed;inset:0;z-index:100;background:rgba(5,10,20,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
+  .lightbox[hidden]{display:none}
+  .lb-card{width:min(920px,100%);background:#fff;border-radius:20px;overflow:hidden;box-shadow:var(--shadow-lg)}
+  .lb-card figure.ba{aspect-ratio:16/10}
+  .lb-cap{margin:0;padding:14px 18px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .lb-close{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+  .lb-close:hover{background:rgba(255,255,255,.28)}
 </style>
 </head>
 <body>
 <% const areas = (biz.service_area || '').split(',').map((s) => s.trim()).filter(Boolean); %>
-<header>
-  <% if (biz.is_preview) { %><span class="badge">PREVIEW</span><% } %>
-  <p class="eyebrow">Before &amp; After Proof</p>
-  <h1><%= biz.name %></h1>
-  <% if (biz.city) { %>
-  <p class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><%= biz.city %></p>
+<% const services = [...new Set(items.map((t) => t.service).filter(Boolean))]; %>
+<% const initials = biz.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase(); %>
+<% const phoneSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>'; %>
+<% const pinSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>'; %>
+
+<nav class="topnav"><div class="wrap topnav-in">
+  <div class="avatar" aria-hidden="true"><%= initials %></div>
+  <div class="brand"><b><%= biz.name %></b><span><%= [biz.city, ...(areas.length ? [areas[0]] : [])].filter(Boolean).join(' · ') %></span></div>
+  <div class="spacer"></div>
+  <% if (biz.phone) { %><a class="btn btn-ghost" href="tel:<%= biz.tel %>"><%- phoneSvg %><span><%= biz.phone %></span></a><% } %>
+  <a class="btn btn-accent" href="#quote">Get a quote</a>
+</div></nav>
+
+<header class="hero">
+  <% if (items[0]) { %>
+  <img class="hero-img" src="<%= thumbOf(items[0].after_url) %>" srcset="<%= thumbOf(items[0].after_url) %> 480w, <%= items[0].after_url %> 1600w" sizes="100vw" alt="" fetchpriority="high">
+  <div class="hero-shade"></div>
   <% } %>
-  <% if (areas.length) { %><div class="chips"><% areas.forEach((a) => { %><span class="chip"><%= a %></span><% }) %></div><% } %>
+  <div class="wrap hero-in">
+    <% if (biz.is_preview) { %><span class="eyebrow preview">Preview</span><% } else { %><span class="eyebrow">Before &amp; After Proof</span><% } %>
+    <h1><%= biz.name %></h1>
+    <% if (biz.city) { %><p class="loc"><%- pinSvg %>Proudly serving <%= biz.city %><% if (biz.service_area) { %> &amp; surrounding areas<% } %></p><% } %>
+    <div class="hero-ctas">
+      <% if (biz.phone) { %><a class="btn btn-white" href="tel:<%= biz.tel %>"><%- phoneSvg %>Call <%= biz.phone %></a><% } %>
+      <a class="btn btn-accent" href="#quote">Get my free quote</a>
+    </div>
+    <% if (areas.length) { %><div class="chips"><% areas.forEach((a) => { %><span class="chip"><%= a %></span><% }) %></div><% } %>
+    <div class="hero-stats">
+      <div class="hstat"><b><%= items.length %></b><span>Transformations shown</span></div>
+      <% if (biz.avg_job_value) { %><div class="hstat"><b>$<%= Math.round(biz.avg_job_value) %></b><span>Average job</span></div><% } %>
+      <% if (biz.city) { %><div class="hstat"><b><%= biz.city %></b><span>Based in</span></div><% } %>
+    </div>
+  </div>
 </header>
 
-<div class="stats"><div class="stats-in">
-  <div class="stat"><b><%= items.length %></b><span>Transformations</span></div>
-  <% if (biz.avg_job_value) { %><div class="stat"><b>$<%= Math.round(biz.avg_job_value) %></b><span>Avg. Job</span></div><% } %>
-  <div class="stat"><b><%= biz.city || 'Local' %></b><span>Service Area</span></div>
-  <% if (biz.phone) { %><div class="stat"><b>Tap to Call</b><span>Free Quotes</span></div><% } %>
-</div></div>
+<main class="wrap">
+  <section class="block">
+    <div class="sec-head reveal">
+      <div>
+        <h2>Recent transformations</h2>
+        <p>Drag the handle on any photo to compare before and after.</p>
+      </div>
+      <% if (services.length > 1) { %>
+      <div class="filters" role="group" aria-label="Filter by service">
+        <button type="button" class="fchip active" data-filter="">All work</button>
+        <% services.forEach((s) => { %><button type="button" class="fchip" data-filter="<%= s %>"><%= s %></button><% }) %>
+      </div>
+      <% } %>
+    </div>
+    <% if (!items.length) { %>
+      <p class="empty reveal">Before &amp; after photos coming soon.</p>
+    <% } else { %>
+    <div class="grid">
+      <% items.forEach((t) => { %>
+      <div class="card reveal" data-service="<%= t.service || '' %>">
+        <figure class="ba">
+          <img loading="lazy" src="<%= thumbOf(t.after_url) %>" srcset="<%= thumbOf(t.after_url) %> 480w, <%= t.after_url %> 1600w" sizes="(min-width:640px) 470px, 100vw" alt="<%= t.caption || 'After' %>">
+          <img class="before" loading="lazy" src="<%= thumbOf(t.before_url) %>" srcset="<%= thumbOf(t.before_url) %> 480w, <%= t.before_url %> 1600w" sizes="(min-width:640px) 470px, 100vw" alt="<%= t.caption || 'Before' %>">
+          <span class="tag b">Before</span><span class="tag a">After</span>
+          <span class="handle"></span>
+          <input type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after">
+        </figure>
+        <div class="meta">
+          <span class="cap"><%= t.caption || t.service || 'Transformation' %></span>
+          <span class="right">
+            <% if (t.service && t.caption && t.service !== t.caption) { %><span class="svc"><%= t.service %></span><% } %>
+            <button type="button" class="lb-btn" aria-label="View larger comparison">Compare</button>
+          </span>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </section>
 
-<main>
-  <% if (!items.length) { %>
-    <p class="empty">Before &amp; after photos coming soon.</p>
-  <% } else { %>
-  <div class="grid">
-    <% items.forEach((t) => { %>
-    <div class="card">
-      <figure class="ba">
-        <img loading="lazy" src="<%= thumbOf(t.after_url) %>" srcset="<%= thumbOf(t.after_url) %> 480w, <%= t.after_url %> 1600w" sizes="(min-width:640px) 460px, 100vw" alt="<%= t.caption || 'After' %>">
-        <img class="before" loading="lazy" src="<%= thumbOf(t.before_url) %>" srcset="<%= thumbOf(t.before_url) %> 480w, <%= t.before_url %> 1600w" sizes="(min-width:640px) 460px, 100vw" alt="<%= t.caption || 'Before' %>">
-        <span class="tag b">Before</span><span class="tag a">After</span>
-        <span class="handle"></span>
-        <input type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after">
-      </figure>
-      <div class="meta">
-        <span class="cap"><%= t.caption || t.service || 'Transformation' %></span>
-        <% if (t.service && t.caption && t.service !== t.caption) { %><span class="svc"><%= t.service %></span><% } %>
+  <section class="block">
+    <div class="sec-head reveal"><div><h2>How it works</h2></div></div>
+    <div class="steps">
+      <div class="step reveal"><div class="num">1</div><h3>Request a quote</h3><p>Tell us what needs cleaning — it takes 30 seconds.</p></div>
+      <div class="step reveal"><div class="num">2</div><h3>We confirm the details</h3><p>Price, timing, and access — agreed before any work starts.</p></div>
+      <div class="step reveal"><div class="num">3</div><h3>See the proof</h3><p>Every job is photographed before and after, right here.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="quote">
+    <div class="quote-grid reveal">
+      <div class="q-info">
+        <h3><%= biz.name %></h3>
+        <p>Get a price for your project — no obligation.</p>
+        <% if (biz.phone) { %><div class="q-row"><%- phoneSvg %><div><b>Call or text</b><a href="tel:<%= biz.tel %>"><%= biz.phone %></a></div></div><% } %>
+        <% if (biz.city || areas.length) { %><div class="q-row"><%- pinSvg %><div><b>Service area</b><%= [biz.city, ...areas].filter(Boolean).join(' · ') %></div></div><% } %>
+        <% if (biz.avg_job_value) { %><div class="q-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 9h5v2H6zm11 7h-5v-2h5v2zm-4-4h4v2h-4z"/></svg><div><b>Typical job</b>$<%= Math.round(biz.avg_job_value) %> average</div></div><% } %>
+        <div class="q-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3C1.9 3 1 3.9 1 5v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14.5c-2.5 0-4.5-2-4.5-4.5 0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5zm6.8-6.8H5.2c-.3-1-.5-2-.5-3.2h13.6c0 1.2-.2 2.2-.5 3.2z" opacity=".9"/></svg><div><b>Proof</b><%= items.length %> before &amp; after jobs on this page</div></div>
+      </div>
+      <div class="q-form">
+        <h3>Get My Free Quote</h3>
+        <p class="sub">Tell us about your project — it takes 30 seconds.</p>
+        <% if (sent) { %><p class="sent">Thanks — your request is in. The owner will reply shortly.</p><% } %>
+        <form id="lead-form" method="post" action="/api/public/<%= biz.slug %>/leads">
+          <label>Name *<input name="name" required autocomplete="name"></label>
+          <label>Phone *<input name="phone" required type="tel" autocomplete="tel"></label>
+          <label>Service<input name="service" placeholder="e.g. Driveway washing"></label>
+          <label>Address<input name="address" autocomplete="street-address"></label>
+          <label>Message<textarea name="message" rows="3"></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off">
+          <button class="cta" type="submit">Request my quote</button>
+          <p class="fineprint">No spam, no pressure — just a price for your project.</p>
+        </form>
       </div>
     </div>
-    <% }) %>
-  </div>
-  <% } %>
-
-  <section class="quote" id="quote">
-    <h2>Get My Free Quote</h2>
-    <p class="sub">Tell us about your project — it takes 30 seconds.</p>
-    <% if (sent) { %><p class="sent">Thanks — your request is in. The owner will reply shortly.</p><% } %>
-    <form id="lead-form" method="post" action="/api/public/<%= biz.slug %>/leads">
-      <label>Name *<input name="name" required autocomplete="name"></label>
-      <label>Phone *<input name="phone" required type="tel" autocomplete="tel"></label>
-      <label>Service<input name="service" placeholder="e.g. Driveway washing"></label>
-      <label>Address<input name="address" autocomplete="street-address"></label>
-      <label>Message<textarea name="message" rows="3"></textarea></label>
-      <input class="hp" name="website" tabindex="-1" autocomplete="off">
-      <button class="cta" type="submit">Request my quote</button>
-      <p class="fineprint">No spam, no pressure — just a price for your project.</p>
-    </form>
   </section>
 </main>
-<footer>Photos by <%= biz.name %>. Remove on request.</footer>
+
+<footer>
+  <div class="wrap">
+    <div class="fname"><%= biz.name %></div>
+    <div><%= [biz.city, biz.phone].filter(Boolean).join(' · ') %></div>
+    <div style="margin-top:10px;font-size:12.5px;color:#7d8794">© <%= new Date().getFullYear() %> <%= biz.name %> · Photos by <%= biz.name %>, removed on request · Powered by ShowProof</div>
+  </div>
+</footer>
+
 <% if (biz.phone) { %>
 <div class="bar">
-  <a class="call" id="call-btn" href="tel:<%= biz.tel %>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>Call <%= biz.phone %></a>
+  <a class="call" id="call-btn" href="tel:<%= biz.tel %>"><%- phoneSvg %>Call</a>
   <a class="quote" href="#quote">Get a quote</a>
 </div>
 <% } %>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Before and after comparison">
+  <button class="lb-close" id="lb-close" aria-label="Close">×</button>
+  <div class="lb-card">
+    <div id="lb-slot"></div>
+    <p class="lb-cap"><span id="lb-cap-text"></span><span id="lb-cap-svc" class="svc"></span></p>
+  </div>
+</div>
+
 <script>
   const slug = <%= JSON.stringify(biz.slug) %>;
   const src = new URLSearchParams(location.search).get('src') || 'web';
   function fire(type){ fetch(`/api/public/${slug}/events`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type}),keepalive:true}).catch(()=>{}); }
   fire('view');
   document.getElementById('call-btn')?.addEventListener('click',()=>fire('call_click'));
-  document.querySelectorAll('figure.ba input').forEach((r)=>{
-    r.addEventListener('input',()=>r.closest('figure.ba').style.setProperty('--pos',r.value+'%'));
+
+  function wireBa(fig){
+    const r = fig.querySelector('input[type=range]');
+    if (r) r.addEventListener('input',()=>fig.style.setProperty('--pos',r.value+'%'));
+  }
+  document.querySelectorAll('figure.ba').forEach(wireBa);
+
+  // service filter
+  document.querySelectorAll('.fchip').forEach((chip)=>{
+    chip.addEventListener('click',()=>{
+      document.querySelectorAll('.fchip').forEach((c)=>c.classList.toggle('active',c===chip));
+      const f = chip.dataset.filter;
+      document.querySelectorAll('.card[data-service]').forEach((card)=>{
+        card.classList.toggle('hide', !!f && card.dataset.service !== f);
+      });
+    });
   });
+
+  // compare lightbox
+  const lb = document.getElementById('lightbox');
+  const lbSlot = document.getElementById('lb-slot');
+  function closeLb(){ lb.hidden = true; document.body.style.overflow = ''; lbSlot.innerHTML = ''; }
+  document.getElementById('lb-close').addEventListener('click', closeLb);
+  lb.addEventListener('click',(e)=>{ if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown',(e)=>{ if (e.key === 'Escape' && !lb.hidden) closeLb(); });
+  document.querySelectorAll('.card').forEach((card)=>{
+    card.querySelector('.lb-btn')?.addEventListener('click',()=>{
+      const fig = card.querySelector('figure.ba');
+      if (!fig) return;
+      lbSlot.innerHTML = '';
+      const clone = fig.cloneNode(true);
+      lbSlot.appendChild(clone);
+      wireBa(clone);
+      const cap = card.querySelector('.cap')?.textContent || '';
+      const svc = card.querySelector('.svc')?.textContent || '';
+      document.getElementById('lb-cap-text').textContent = cap;
+      const svcEl = document.getElementById('lb-cap-svc');
+      svcEl.textContent = svc; svcEl.style.display = svc ? '' : 'none';
+      lb.hidden = false;
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  // reveal on scroll
+  const io = new IntersectionObserver((es)=>{
+    es.forEach((e)=>{ if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  },{threshold:.1});
+  document.querySelectorAll('.reveal').forEach((el)=>io.observe(el));
+
   const form=document.getElementById('lead-form');
   form.addEventListener('submit',async(e)=>{
     e.preventDefault();
