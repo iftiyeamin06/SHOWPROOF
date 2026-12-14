@@ -121,9 +121,17 @@ async function notifyOwner(biz, lead) {
 // --- home: list of live/preview galleries ---
 app.get('/', async (req, res) => {
   const businesses = await db.all('SELECT * FROM businesses ORDER BY name');
-  res.type('html').send(`<!doctype html><title>ShowProof</title><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px">
-    <h1>ShowProof</h1><p>Before/after galleries for local service businesses.</p><ul>${
-      businesses.map((b) => `<li><a href="/g/${b.slug}">${b.name}</a> — ${b.city}</li>`).join('') || '<li>No businesses yet. <a href="/admin">Open admin</a></li>'}</ul></body>`);
+  const cards = businesses.map((b) => `<a class="card" href="/g/${b.slug}"><span class="nm">${b.name}</span><span class="ct">${b.city || ''}</span></a>`).join('');
+  res.type('html').send(`<!doctype html><title>ShowProof</title><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+      *{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#101828;background:#f4f6f8}
+      header{background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;padding:44px 20px 34px;text-align:center}
+      header h1{margin:0 0 6px;font-size:32px;letter-spacing:-.02em}header p{margin:0;opacity:.9}
+      main{max-width:640px;margin:0 auto;padding:22px 14px}.card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.07),0 8px 24px rgba(16,24,40,.06);padding:18px 20px;margin-bottom:12px;text-decoration:none;color:#101828}
+      .card:hover{transform:translateY(-1px)}.nm{font-weight:800}.ct{color:#667085;font-size:14px;white-space:nowrap}.empty{color:#667085;text-align:center}
+    </style>
+    <header><h1>ShowProof</h1><p>Before/after galleries for local service businesses.</p></header>
+    <main>${cards || '<p class="empty">No businesses yet. <a href="/admin">Open admin</a></p>'}</main>`);
 });
 
 // --- hosted gallery page ---

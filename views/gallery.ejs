@@ -9,49 +9,106 @@
 <meta property="og:description" content="Real transformations, real results. Request a quote in one tap.">
 <% if (items[0]) { %><meta property="og:image" content="<%= items[0].after_url %>"><% } %>
 <style>
-  :root{--accent:<%= biz.accent_color %>}
-  *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;background:#f9fafb}
-  header{background:var(--accent);color:#fff;padding:28px 16px 22px;text-align:center}
-  header h1{margin:0 0 4px;font-size:26px} header p{margin:0;opacity:.92}
-  .badge{display:inline-block;background:#fff;color:#111827;font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;margin-bottom:10px;letter-spacing:.06em}
-  main{max-width:960px;margin:0 auto;padding:16px 12px 120px}
-  .grid{display:grid;gap:16px} @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-  figure.ba{--pos:50%;position:relative;margin:0;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#e5e7eb}
-  figure.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  :root{
+    --accent:<%= biz.accent_color %>;
+    --ink:#101828; --muted:#667085; --line:#eaecf0; --bg:#f4f6f8; --card:#fff;
+    --radius:16px; --shadow:0 1px 3px rgba(16,24,40,.07),0 10px 28px rgba(16,24,40,.07);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+
+  /* ---------- hero ---------- */
+  header{position:relative;overflow:hidden;color:#fff;text-align:center;padding:44px 20px 34px;
+    background:var(--accent);
+    background:linear-gradient(135deg,var(--accent) 0%,color-mix(in srgb,var(--accent) 58%,#000) 130%)}
+  header::before{content:"";position:absolute;inset:0;background:radial-gradient(560px 220px at 50% -60px,rgba(255,255,255,.28),transparent 70%);pointer-events:none}
+  header>*{position:relative}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.85;margin:0 0 10px}
+  .badge{display:inline-block;background:#fff;color:var(--ink);font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 12px;border-radius:999px;margin-bottom:14px}
+  header h1{margin:0 0 8px;font-size:clamp(28px,6vw,42px);line-height:1.12;font-weight:800;letter-spacing:-.02em}
+  .loc{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:16px;opacity:.95}
+  .loc svg{width:17px;height:17px;fill:currentColor;flex:none}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+  .chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
+
+  /* ---------- stats strip ---------- */
+  .stats{max-width:960px;margin:-18px auto 0;padding:0 12px;position:relative;z-index:2}
+  .stats-in{display:flex;justify-content:center;gap:0;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 6px}
+  .stat{flex:1;text-align:center;padding:0 8px}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .stat span{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+
+  main{max-width:960px;margin:0 auto;padding:24px 12px 130px}
+  .grid{display:grid;gap:20px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+
+  /* ---------- transformation cards ---------- */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  figure.ba{--pos:50%;position:relative;margin:0;aspect-ratio:4/3;background:#eaecf0}
+  figure.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
   figure.ba img.before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
-  figure.ba .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;background:#fff;transform:translateX(-50%);pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.5)}
-  figure.ba .tag{position:absolute;top:8px;font-size:12px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;padding:2px 8px;border-radius:6px;pointer-events:none}
-  figure.ba .tag.b{left:8px} figure.ba .tag.a{right:8px}
-  figure.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize}
-  figcaption{padding:2px 2px 0;font-size:14px;color:#374151}
-  .empty{text-align:center;color:#6b7280;padding:40px 0}
-  section.quote{max-width:560px;margin:32px auto 0;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px}
-  section.quote h2{margin-top:0}
-  label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
-  input,textarea{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
-  button.cta{width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
-  .sent{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:12px;margin-bottom:14px}
-  .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e5e7eb}
-  .bar a{flex:1;text-align:center;padding:14px;border-radius:10px;font-weight:700;text-decoration:none}
+  figure.ba .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.45);pointer-events:none}
+  figure.ba .handle::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:#111827;font-size:17px;line-height:38px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  figure.ba .tag{position:absolute;top:10px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(16,24,40,.62);color:#fff;padding:4px 10px;border-radius:999px;pointer-events:none;backdrop-filter:blur(2px)}
+  figure.ba .tag.b{left:10px} figure.ba .tag.a{right:10px}
+  figure.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px}
+  .meta .cap{font-weight:600;font-size:15px}
+  .meta .svc{flex:none;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#fff);border:1px solid color-mix(in srgb,var(--accent) 25%,#fff);padding:4px 10px;border-radius:999px}
+  .empty{border:2px dashed #d0d5dd;border-radius:var(--radius);text-align:center;color:var(--muted);padding:44px 20px;background:#fff}
+
+  /* ---------- quote form ---------- */
+  section.quote{max-width:560px;margin:30px auto 0;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:26px 22px 22px}
+  section.quote h2{margin:0 0 4px;font-size:23px;font-weight:800;letter-spacing:-.01em;text-align:center}
+  section.quote p.sub{margin:0 0 8px;text-align:center;color:var(--muted);font-size:14px}
+  label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+  input,textarea{width:100%;padding:12px 13px;border:1.5px solid #d0d5dd;border-radius:10px;font:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
+  input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
+  button.cta{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .1s,filter .15s}
+  button.cta:hover{filter:brightness(1.07)} button.cta:active{transform:scale(.99)}
+  .sent{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;margin:0 0 6px;color:#065f46;font-weight:600}
+  .fineprint{text-align:center;color:var(--muted);font-size:12.5px;margin:12px 0 0}
+
+  /* ---------- sticky CTA + footer ---------- */
+  .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(16,24,40,.08)}
+  .bar a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px 10px;border-radius:12px;font-weight:800;text-decoration:none;font-size:16px}
+  .bar svg{width:18px;height:18px;fill:currentColor;flex:none}
   .bar .call{border:2px solid var(--accent);color:var(--accent);background:#fff}
-  .bar .quote{background:var(--accent);color:#fff}
-  footer{text-align:center;color:#9ca3af;font-size:13px;padding:0 16px 24px}
+  .bar .quote{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
+  footer{text-align:center;color:#98a2b3;font-size:13px;padding:0 16px 26px}
   .hp{position:absolute;left:-9999px;top:-9999px}
 </style>
 </head>
 <body>
+<% const areas = (biz.service_area || '').split(',').map((s) => s.trim()).filter(Boolean); %>
 <header>
   <% if (biz.is_preview) { %><span class="badge">PREVIEW</span><% } %>
+  <p class="eyebrow">Before &amp; After Proof</p>
   <h1><%= biz.name %></h1>
-  <p><%= [biz.city, biz.service_area].filter(Boolean).join(' · ') %></p>
+  <% if (biz.city) { %>
+  <p class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><%= biz.city %></p>
+  <% } %>
+  <% if (areas.length) { %><div class="chips"><% areas.forEach((a) => { %><span class="chip"><%= a %></span><% }) %></div><% } %>
 </header>
+
+<div class="stats"><div class="stats-in">
+  <div class="stat"><b><%= items.length %></b><span>Transformations</span></div>
+  <% if (biz.avg_job_value) { %><div class="stat"><b>$<%= Math.round(biz.avg_job_value) %></b><span>Avg. Job</span></div><% } %>
+  <div class="stat"><b><%= biz.city || 'Local' %></b><span>Service Area</span></div>
+  <% if (biz.phone) { %><div class="stat"><b>Tap to Call</b><span>Free Quotes</span></div><% } %>
+</div></div>
+
 <main>
   <% if (!items.length) { %>
     <p class="empty">Before &amp; after photos coming soon.</p>
   <% } else { %>
   <div class="grid">
     <% items.forEach((t) => { %>
-    <div>
+    <div class="card">
       <figure class="ba">
         <img loading="lazy" src="<%= thumbOf(t.after_url) %>" srcset="<%= thumbOf(t.after_url) %> 480w, <%= t.after_url %> 1600w" sizes="(min-width:640px) 460px, 100vw" alt="<%= t.caption || 'After' %>">
         <img class="before" loading="lazy" src="<%= thumbOf(t.before_url) %>" srcset="<%= thumbOf(t.before_url) %> 480w, <%= t.before_url %> 1600w" sizes="(min-width:640px) 460px, 100vw" alt="<%= t.caption || 'Before' %>">
@@ -59,14 +116,18 @@
         <span class="handle"></span>
         <input type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after">
       </figure>
-      <% if (t.caption) { %><figcaption><%= t.caption %></figcaption><% } %>
+      <div class="meta">
+        <span class="cap"><%= t.caption || t.service || 'Transformation' %></span>
+        <% if (t.service && t.caption && t.service !== t.caption) { %><span class="svc"><%= t.service %></span><% } %>
+      </div>
     </div>
     <% }) %>
   </div>
   <% } %>
 
   <section class="quote" id="quote">
-    <h2>Get a quote</h2>
+    <h2>Get My Free Quote</h2>
+    <p class="sub">Tell us about your project — it takes 30 seconds.</p>
     <% if (sent) { %><p class="sent">Thanks — your request is in. The owner will reply shortly.</p><% } %>
     <form id="lead-form" method="post" action="/api/public/<%= biz.slug %>/leads">
       <label>Name *<input name="name" required autocomplete="name"></label>
@@ -76,13 +137,14 @@
       <label>Message<textarea name="message" rows="3"></textarea></label>
       <input class="hp" name="website" tabindex="-1" autocomplete="off">
       <button class="cta" type="submit">Request my quote</button>
+      <p class="fineprint">No spam, no pressure — just a price for your project.</p>
     </form>
   </section>
 </main>
 <footer>Photos by <%= biz.name %>. Remove on request.</footer>
 <% if (biz.phone) { %>
 <div class="bar">
-  <a class="call" id="call-btn" href="tel:<%= biz.tel %>">Call <%= biz.phone %></a>
+  <a class="call" id="call-btn" href="tel:<%= biz.tel %>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>Call <%= biz.phone %></a>
   <a class="quote" href="#quote">Get a quote</a>
 </div>
 <% } %>
