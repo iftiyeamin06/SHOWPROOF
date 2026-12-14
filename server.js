@@ -3,7 +3,7 @@ import multer from 'multer';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb, newToken, slugify } from './db.js';
-import { processPair, deleteImages, thumbOf, serveR2Image } from './storage.js';
+import { processPair, deleteImages, thumbOf, serveR2Image, serveBlobImage, setDb } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
@@ -11,6 +11,7 @@ const UPLOADS_DIR = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR
 
 // Postgres (Neon) when DATABASE_URL is set, SQLite file otherwise. See db.js.
 const db = await createDb({ sqlitePath: path.join(DATA_DIR, 'showproof.sqlite') });
+setDb(db); // enables Postgres-blob image storage when no R2 credentials are set
 
 // Seed one sample business on first boot so the template is demoable instantly.
 if (Number((await db.get('SELECT COUNT(*) c FROM businesses'))?.c ?? 1) === 0) {
@@ -35,6 +36,7 @@ app.use((req, res, next) => {
 app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
 // Private R2 bucket fallback: stream objects when no public base URL is set.
 app.get('/uploads/:file', async (req, res) => {
+  if (await serveBlobImage(req.params.file, res)) return;
   if (await serveR2Image(req.params.file, res)) return;
   res.status(404).send('Not found');
 });

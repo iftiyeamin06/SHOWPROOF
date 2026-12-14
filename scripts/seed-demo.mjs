@@ -4,12 +4,13 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { createDb } from '../db.js';
-import { processPair } from '../storage.js';
+import { processPair, setDb } from '../storage.js';
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(import.meta.dirname, '..', 'data');
 const UPLOADS = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
 const db = await createDb({ sqlitePath: path.join(DATA_DIR, 'showproof.sqlite') });
+setDb(db);
 const biz = await db.get("SELECT * FROM businesses WHERE slug='sunshine-pressure-washing'");
 if (!biz) { console.log('No sample business yet — start the server once first.'); process.exit(1); }
 if (Number((await db.get('SELECT COUNT(*) c FROM transformations WHERE business_id=?', [biz.id]))?.c ?? 0) > 0) {

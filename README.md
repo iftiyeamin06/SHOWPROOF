@@ -110,7 +110,7 @@ Spawns the server on a temp DB/port and verifies: admin auth, business creation,
 Data lives off-instance, so the free Render plan works: **Neon Postgres** for the database, **Cloudflare R2** for images. The repo's `render.yaml` blueprint matches this (free plan, no disk, Node 24 pinned, secrets prompted at apply time, never committed).
 
 1. **Neon:** create a project at [neon.tech](https://neon.tech), copy the pooled connection string → `DATABASE_URL`.
-2. **Cloudflare R2:** create bucket `showproof`; enable public access (r2.dev URL → `R2_PUBLIC_BASE_URL`, or leave private and the app proxies images); create an Object Read & Write API token for the bucket → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=showproof`.
+2. **Cloudflare R2:** create bucket `showproof`; enable public access (r2.dev URL → `R2_PUBLIC_BASE_URL`, or leave private and the app proxies images); create an Object Read & Write API token for the bucket → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=showproof`. No payment card for Cloudflare yet? Skip R2 for now: with only `DATABASE_URL` set, images are stored as blobs in Neon (persistent; mind the ~0.5 GB free quota) and adding the R2 vars later switches new uploads to R2 automatically.
 3. **Render:** set those env vars plus `ADMIN_PASS` (delete `DATA_DIR` if present from earlier), then **Manual Deploy**. First boot creates the tables and seeds the sample business.
 4. Open `/admin`, upload a real prospect's photos, send the preview link.
 

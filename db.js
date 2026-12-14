@@ -75,6 +75,9 @@ const PG_SCHEMA = `
     business_id INTEGER NOT NULL REFERENCES businesses(id),
     type TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS images (
+    key TEXT PRIMARY KEY, data BYTEA NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
+  );
   CREATE INDEX IF NOT EXISTS idx_t_biz ON transformations(business_id, status);
   CREATE INDEX IF NOT EXISTS idx_e_biz ON events(business_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_l_biz ON leads(business_id, created_at);
