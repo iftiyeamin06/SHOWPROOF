@@ -1,27 +1,35 @@
 # Render Blueprint — apply via Dashboard > New > Blueprint, linked to this repo.
+# Data lives off-instance: Neon Postgres (DATABASE_URL) + Cloudflare R2 images.
+# No persistent disk needed, so the free plan works (spins down when idle).
 # Docs: https://render.com/docs/blueprint-spec
 services:
   - type: web
     name: showproof
     runtime: node
-    plan: 0.5c-512mb # smallest paid plan; persistent disks are not supported on free instances
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
-        value: "24" # app uses node:sqlite, needs Node >= 22.5
-      - key: DATA_DIR
-        value: /data # persistent disk mount (below)
+        value: "24" # app uses node:sqlite fallback + modern deps, needs Node >= 22.5
+      - key: DATABASE_URL
+        sync: false # Neon pooled connection string, prompted at apply time
       - key: ADMIN_USER
         value: admin
       - key: ADMIN_PASS
         sync: false # prompted in the Render Dashboard at apply time; never commit secrets
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: showproof
+      - key: R2_PUBLIC_BASE_URL
+        sync: false # e.g. https://pub-xxxx.r2.dev — or leave unset and the app proxies private-bucket images
       - key: RESEND_API_KEY
         sync: false # optional; leave unset until Resend is configured
       - key: MAIL_FROM
         value: "ShowProof <onboarding@resend.dev>"
-    disk:
-      name: showproof-data
-      mountPath: /data
-      # sizeGB omitted = Render default (10); raise later as photo storage grows

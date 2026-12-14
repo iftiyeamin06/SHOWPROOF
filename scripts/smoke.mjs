@@ -15,7 +15,7 @@ const [beforePng, afterPng] = await Promise.all([png(120, 120, 120), png(40, 180
 
 const server = spawn(process.execPath, ['--no-warnings', 'server.js'], {
   cwd: path.resolve(import.meta.dirname, '..'),
-  env: { ...process.env, PORT: String(PORT), DATA_DIR: tmp, ADMIN_PASS: 'test-pass' },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: tmp, ADMIN_PASS: 'test-pass', DATABASE_URL: '', R2_ACCOUNT_ID: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', R2_BUCKET: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let logs = '';

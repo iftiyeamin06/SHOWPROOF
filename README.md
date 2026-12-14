@@ -46,7 +46,10 @@ Copy [.env.example](.env.example) and launch with `node --env-file=.env server.j
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
 | `ADMIN_USER` / `ADMIN_PASS` | `admin` / `showproof-dev-change-me` | Admin login (Basic auth) |
-| `DATA_DIR` | `./data` | Holds the SQLite DB **and** uploaded images — point at a persistent disk in production |
+| `DATABASE_URL` | — | Neon Postgres connection string (production DB). Unset = local SQLite file |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | — | Cloudflare R2 credentials + bucket (production images). Unset = local disk |
+| `R2_PUBLIC_BASE_URL` | — | Public bucket URL (`https://pub-xxxx.r2.dev`) or custom domain. Unset = app proxies images from the private bucket |
+| `DATA_DIR` | `./data` | Local-dev only: SQLite DB + uploaded images when `DATABASE_URL`/R2 are unset |
 | `UPLOAD_DIR` | `$DATA_DIR/uploads` | Override image location only |
 | `RESEND_API_KEY` | — | Enables owner lead-alert emails; without it, leads are logged to the console |
 | `MAIL_FROM` | `ShowProof <onboarding@resend.dev>` | Sender for lead alerts |
@@ -104,11 +107,14 @@ Spawns the server on a temp DB/port and verifies: admin auth, business creation,
 
 ## Deployment
 
-The repo ships a [Render Blueprint](https://render.com/docs/blueprint-spec) (`render.yaml`): one web service (`npm install` / `npm start`), Node 24 pinned, a persistent disk mounted at `/data` with `DATA_DIR=/data` (without it, deploys wipe the DB and all photos). It uses the smallest paid plan (`0.5c-512mb`, ~\$7/mo + disk) because persistent disks aren't supported on free instances.
+Data lives off-instance, so the free Render plan works: **Neon Postgres** for the database, **Cloudflare R2** for images. The repo's `render.yaml` blueprint matches this (free plan, no disk, Node 24 pinned, secrets prompted at apply time, never committed).
 
-1. In the Render Dashboard: **New → Blueprint**, connect this GitHub repo, and apply.
-2. When prompted, set `ADMIN_PASS` (add `RESEND_API_KEY` later under Environment when Resend is ready).
-3. Open `/admin`, upload a real prospect's photos, send the preview link.
+1. **Neon:** create a project at [neon.tech](https://neon.tech), copy the pooled connection string → `DATABASE_URL`.
+2. **Cloudflare R2:** create bucket `showproof`; enable public access (r2.dev URL → `R2_PUBLIC_BASE_URL`, or leave private and the app proxies images); create an Object Read & Write API token for the bucket → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=showproof`.
+3. **Render:** set those env vars plus `ADMIN_PASS` (delete `DATA_DIR` if present from earlier), then **Manual Deploy**. First boot creates the tables and seeds the sample business.
+4. Open `/admin`, upload a real prospect's photos, send the preview link.
+
+Note: switching from the old ephemeral setup starts a fresh database — sample/test data on the free instance is not migrated automatically.
 
 ## Deliberate shortcuts (V1)
 
@@ -116,8 +122,8 @@ Built for 1 hour/day, so two planned pieces are swapped for zero-setup equivalen
 
 | Plan said | V1 uses | Swap point |
 |---|---|---|
-| PostgreSQL | SQLite via `node:sqlite` (built into Node) | `db.js` driver + `?` placeholders |
-| Cloudflare R2 | Local disk under `DATA_DIR/uploads` | `storage.js` writes → S3 `PutObject` |
+| PostgreSQL | Neon Postgres via `pg` when `DATABASE_URL` set; SQLite fallback for local dev | `db.js` adapter (both engines behind one async interface) |
+| Cloudflare R2 | R2 via AWS S3 SDK when `R2_*` set; local disk fallback for local dev | `storage.js` (both backends behind one interface) |
 
 Explicitly skipped in V1 (per plan): self-serve signup/accounts, customer dashboard, billing portal (payment links instead), custom domains, themes/layouts, automated report generator, React.
 

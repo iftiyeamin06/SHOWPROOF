@@ -1,17 +1,18 @@
 // One-off: give the seeded sample business two demo pairs (drawn placeholder
 // scenes, not stock photos). Run once after first `npm start` boot creates the sample.
+// Uses DATABASE_URL (Neon) when set, else the local SQLite file — same as the server.
 import path from 'node:path';
 import fs from 'node:fs';
-import { openDb } from '../db.js';
+import { createDb } from '../db.js';
 import { processPair } from '../storage.js';
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(import.meta.dirname, '..', 'data');
 const UPLOADS = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
-const db = openDb(path.join(DATA_DIR, 'showproof.sqlite'));
-const biz = db.prepare("SELECT * FROM businesses WHERE slug='sunshine-pressure-washing'").get();
+const db = await createDb({ sqlitePath: path.join(DATA_DIR, 'showproof.sqlite') });
+const biz = await db.get("SELECT * FROM businesses WHERE slug='sunshine-pressure-washing'");
 if (!biz) { console.log('No sample business yet — start the server once first.'); process.exit(1); }
-if (db.prepare('SELECT COUNT(*) c FROM transformations WHERE business_id=?').get(biz.id).c > 0) {
+if (Number((await db.get('SELECT COUNT(*) c FROM transformations WHERE business_id=?', [biz.id]))?.c ?? 0) > 0) {
   console.log('Sample business already has photos — skipping.'); process.exit(0);
 }
 
@@ -30,7 +31,8 @@ for (const [before, after, caption, service] of [
   [scene('BEFORE', '#7a6a58', '#54483b', '#e8e2d9'), scene('AFTER', '#6ee7b7', '#fbbf24', '#ffffff'), 'Patio cleaning — Tampa', 'Patio'],
 ]) {
   const { before_url, after_url } = await processPair(before, after, UPLOADS);
-  db.prepare("INSERT INTO transformations (business_id, before_url, after_url, caption, service, status) VALUES (?,?,?, ?,?,'live')")
-    .run(biz.id, before_url, after_url, caption, service);
+  await db.run("INSERT INTO transformations (business_id, before_url, after_url, caption, service, status) VALUES (?,?,?, ?,?,'live')",
+    [biz.id, before_url, after_url, caption, service]);
 }
+await db.close();
 console.log('Demo pairs added to Sunshine Pressure Washing. View: /g/sunshine-pressure-washing');
