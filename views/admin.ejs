@@ -97,6 +97,20 @@
     </table>
   </section>
 
+  <h2>Live photos</h2>
+  <section>
+    <% if (!live.length) { %><p class="muted">Nothing live yet.</p><% } %>
+    <table>
+      <% live.forEach((t) => { %>
+      <tr>
+        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>"> <img class="thumb" src="<%= thumbOf(t.after_url) %>"></td>
+        <td><strong><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
+        <td><form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete" onsubmit="return confirm('Remove this photo pair from the live gallery?')"><button class="danger">Remove</button></form></td>
+      </tr>
+      <% }) %>
+    </table>
+  </section>
+
   <h2>Leads</h2>
   <section>
     <% if (!leads.length) { %><p class="muted">No leads yet.</p><% } %>

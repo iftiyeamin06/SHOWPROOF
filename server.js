@@ -209,8 +209,9 @@ app.get('/admin', requireAdmin, async (req, res) => {
     businesses.push({ ...b, counts });
   }
   const pending = await db.all(`SELECT t.*, b.name biz_name FROM transformations t JOIN businesses b ON b.id=t.business_id WHERE t.status='pending' ORDER BY t.id DESC`);
+  const live = await db.all(`SELECT t.*, b.name biz_name FROM transformations t JOIN businesses b ON b.id=t.business_id WHERE t.status='live' ORDER BY t.id DESC`);
   const leads = await db.all(`SELECT l.*, b.name biz_name FROM leads l JOIN businesses b ON b.id=l.business_id ORDER BY l.id DESC LIMIT 100`);
-  res.render('admin', { businesses, pending, leads, thumbOf, error: req.query.error || '' });
+  res.render('admin', { businesses, pending, live, leads, thumbOf, error: req.query.error || '' });
 });
 
 app.post('/admin/businesses', requireAdmin, async (req, res) => {
