@@ -43,6 +43,8 @@ app.get('/uploads/:file', async (req, res) => {
 app.use('/widget.js', express.static(path.join(__dirname, 'public', 'widget.js'), {
   setHeaders: (res) => res.setHeader('Content-Type', 'application/javascript'),
 }));
+// The widget runs on customer sites (other origins) and fetches this API.
+app.use('/api/public', (req, res, next) => { res.setHeader('Access-Control-Allow-Origin', '*'); next(); });
 
 // --- tiny in-memory rate limiter (enough for one instance) ---
 function rateLimit(max, windowMs = 60000) {

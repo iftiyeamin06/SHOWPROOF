@@ -4,46 +4,111 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShowProof Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  *{box-sizing:border-box} body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#111827;background:#f3f4f6}
-  main{max-width:920px;margin:0 auto;padding:20px 14px 60px}
-  h1{font-size:22px} h2{font-size:17px;margin:28px 0 10px}
-  section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:16px}
-  table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #f3f4f6;vertical-align:top}
-  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-  input,select,textarea{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:560px){.row{grid-template-columns:1fr}}
-  button{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
-  button.danger{background:#b91c1c} button.ghost{background:#fff;color:#111827;border:1px solid #d1d5db}
-  .badge{background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
-  .counts{font-size:13px;color:#374151} .thumb{width:72px;height:54px;object-fit:cover;border-radius:6px}
-  .err{background:#fee2e2;padding:10px;border-radius:8px} form.inline{display:inline}
-  .muted{color:#6b7280;font-size:13px}
+  :root{
+    --accent:#0f766e; --ink:#0b1220; --body:#344054; --muted:#667085; --line:#e6e9ee; --bg:#f5f7fa; --card:#fff;
+    --radius:14px; --shadow:0 1px 2px rgba(11,18,32,.06),0 8px 24px rgba(11,18,32,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--body);background:var(--bg);-webkit-font-smoothing:antialiased}
+  h1,h2{font-family:"Manrope","Inter",sans-serif;color:var(--ink);letter-spacing:-.02em}
+  a{color:var(--accent)}
+  :focus-visible{outline:3px solid rgba(15,118,110,.35);outline-offset:2px}
+  .topbar{background:var(--ink);color:#fff}
+  .topbar-in{max-width:1000px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:12px}
+  .logo{width:36px;height:36px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:"Manrope",sans-serif;font-weight:800;font-size:14px;color:#fff;flex:none}
+  .topbar b{font-family:"Manrope",sans-serif;font-size:16px}
+  .topbar .spacer{flex:1}
+  .topbar a.view{display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:10px}
+  .topbar a.view:hover{background:rgba(255,255,255,.12)}
+  main{max-width:1000px;margin:0 auto;padding:26px 16px 64px}
+  h1.page{font-size:26px;margin:2px 0 4px}
+  p.sub{margin:0 0 20px;color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+  @media(max-width:560px){.kpis{gap:10px}}
+  .kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+  .kpi b{display:block;font-family:"Manrope",sans-serif;font-size:26px;color:var(--ink);line-height:1.1}
+  .kpi span{font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  h2{font-size:19px;margin:30px 0 12px}
+  section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:6px}
+  .tablewrap{overflow-x:auto;margin:-6px -6px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+  th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--line)}
+  td{padding:12px 10px;border-bottom:1px solid #f0f2f5;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .12s} tbody tr:hover{background:#f8fafc}
+  .bizcell{display:flex;gap:11px;align-items:flex-start}
+  .bav{flex:none;width:38px;height:38px;border-radius:11px;background:color-mix(in srgb,var(--accent) 13%,#fff);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:"Manrope",sans-serif;font-weight:800;font-size:13px}
+  .badge{display:inline-block;background:#fef3c7;color:#92400e;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:999px;vertical-align:2px;margin-left:4px}
+  .counts{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);white-space:nowrap}
+  .clabels{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+  .muted{color:var(--muted);font-size:13px}
+  .thumb{width:84px;height:63px;object-fit:cover;border-radius:10px;box-shadow:0 1px 4px rgba(11,18,32,.15)}
+  label{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin:12px 0 5px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid #d0d5dd;border-radius:10px;font:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(15,118,110,.14);outline:none}
+  input[type=color]{height:44px;padding:4px}
+  input[type=checkbox]{width:auto}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+  @media(max-width:620px){.row{grid-template-columns:1fr}}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:filter .15s}
+  button:hover{filter:brightness(1.08)}
+  button.danger{background:#b91c1c}
+  button.ghost{background:#fff;color:var(--body);border:1.5px solid #d0d5dd}
+  button.ghost:hover{border-color:var(--accent);color:var(--accent);filter:none}
+  button.sm{padding:7px 12px;font-size:13px}
+  form.inline{display:inline}
+  form.inline + form.inline{margin-left:6px}
+  .err{background:#fee2e2;border:1px solid #fecaca;color:#991b1b;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-weight:600}
+  code.widget{display:block;background:var(--ink);color:#d7dee8;border-radius:10px;padding:11px 13px;font-size:12.5px;overflow-x:auto;white-space:nowrap;margin-top:8px}
+  .st-new{background:#eff6ff}.st-booked{background:#ecfdf5}.st-lost{background:#fef2f2}
+  select.st{width:auto;min-width:118px;padding:7px 10px;font-size:13.5px;font-weight:600}
+  .links a{font-weight:600;text-decoration:none}
+  .links a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
+<header class="topbar"><div class="topbar-in">
+  <div class="logo">SP</div><b>ShowProof Admin</b>
+  <div class="spacer"></div>
+  <a class="view" href="/" target="_blank" rel="noopener">View live site ↗</a>
+</div></header>
 <main>
-  <h1>ShowProof Admin</h1>
+  <h1 class="page">Dashboard</h1>
+  <p class="sub">Businesses, photos, and quote leads — everything in one place.</p>
   <% if (error) { %><p class="err"><%= error %></p><% } %>
 
-  <h2>Businesses (last 30 days)</h2>
-  <section>
+  <div class="kpis">
+    <div class="kpi"><b><%= businesses.length %></b><span>Businesses</span></div>
+    <div class="kpi"><b><%= pending.length %></b><span>Photos pending</span></div>
+    <div class="kpi"><b><%= leads.filter((l) => l.status === 'new').length %></b><span>New leads</span></div>
+  </div>
+
+  <h2>Businesses <span class="muted" style="font-weight:500;font-size:13px">(last 30 days)</span></h2>
+  <section><div class="tablewrap">
     <table>
       <tr><th>Business</th><th>Views / Calls / Quotes</th><th>Links</th><th></th></tr>
       <% businesses.forEach((b) => { %>
       <tr data-biz-id="<%= b.id %>">
-        <td><strong><%= b.name %></strong> <% if (b.is_preview) { %><span class="badge">PREVIEW</span><% } %><br><span class="muted"><%= b.slug %> · <%= b.city %></span></td>
-        <td class="counts"><%= b.counts.view %> / <%= b.counts.call_click %> / <%= b.counts.quote_click %></td>
-        <td>
-          <a href="/g/<%= b.slug %>" target="_blank">Gallery</a> ·
-          <a href="/drop/<%= b.drop_token %>" target="_blank">Drop zone</a>
-          <div class="muted">Widget: &lt;script src="/widget.js" data-business="<%= b.slug %>"&gt;&lt;/script&gt;</div>
+        <td><div class="bizcell">
+          <div class="bav" aria-hidden="true"><%= b.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() %></div>
+          <div><strong style="color:var(--ink)"><%= b.name %></strong><% if (b.is_preview) { %><span class="badge">PREVIEW</span><% } %><br><span class="muted"><%= b.slug %> · <%= b.city %></span></div>
+        </div></td>
+        <td class="counts"><%= b.counts.view %> / <%= b.counts.call_click %> / <%= b.counts.quote_click %><span class="clabels">views · calls · quotes</span></td>
+        <td class="links">
+          <a href="/g/<%= b.slug %>" target="_blank" rel="noopener">Gallery</a> ·
+          <a href="/drop/<%= b.drop_token %>" target="_blank" rel="noopener">Drop zone</a>
+          <code class="widget">&lt;script src="/widget.js" data-business="<%= b.slug %>"&gt;&lt;/script&gt;</code>
+          <button type="button" class="ghost sm" style="margin-top:8px" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent);this.textContent='Copied ✓';setTimeout(()=>this.textContent='Copy widget code',1600)">Copy widget code</button>
         </td>
-        <td><form class="inline" method="post" action="/admin/businesses/<%= b.id %>/delete" onsubmit="return confirm('Delete this business and all its photos/leads?')"><button class="danger">Delete</button></form></td>
+        <td><form class="inline" method="post" action="/admin/businesses/<%= b.id %>/delete" onsubmit="return confirm('Delete this business and all its photos/leads?')"><button class="danger sm">Delete</button></form></td>
       </tr>
       <% }) %>
     </table>
-  </section>
+  </div></section>
 
   <h2>Add business</h2>
   <section>
@@ -58,8 +123,8 @@
         <div><label>Avg job value $<input name="avg_job_value" type="number" min="0" step="1"></label></div>
         <div><label>Accent color<input name="accent_color" type="color" value="#0f766e"></label></div>
       </div>
-      <label><input type="checkbox" name="is_preview" value="1" style="width:auto"> Preview (not a paying client yet)</label>
-      <button type="submit">Create business</button>
+      <label><input type="checkbox" name="is_preview" value="1"> Preview (not a paying client yet)</label>
+      <button type="submit" style="margin-top:10px">Create business</button>
     </form>
   </section>
 
@@ -76,62 +141,65 @@
         <div><label>Service<input name="service" placeholder="Driveway"></label></div>
       </div>
       <label>Status<select name="status"><option value="live">Live now</option><option value="pending">Pending review</option></select></label>
-      <button type="submit">Publish pair</button>
+      <button type="submit" style="margin-top:10px">Publish pair</button>
     </form>
   </section>
 
-  <h2>Pending photos (from drop zones)</h2>
+  <h2>Pending photos <span class="muted" style="font-weight:500;font-size:13px">(from drop zones)</span></h2>
   <section>
-    <% if (!pending.length) { %><p class="muted">Nothing pending.</p><% } %>
-    <table>
+    <% if (!pending.length) { %><p class="muted" style="margin:4px 0">Nothing pending.</p><% } else { %>
+    <div class="tablewrap"><table>
       <% pending.forEach((t) => { %>
       <tr data-tid="<%= t.id %>">
-        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>"> <img class="thumb" src="<%= thumbOf(t.after_url) %>"></td>
-        <td><strong><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
-        <td>
-          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/publish"><button>Publish</button></form>
-          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete"><button class="ghost">Discard</button></form>
+        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>" alt=""> <img class="thumb" src="<%= thumbOf(t.after_url) %>" alt=""></td>
+        <td><strong style="color:var(--ink)"><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
+        <td style="white-space:nowrap">
+          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/publish"><button class="sm">Publish</button></form>
+          <form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete"><button class="ghost sm">Discard</button></form>
         </td>
       </tr>
       <% }) %>
-    </table>
+    </table></div>
+    <% } %>
   </section>
 
   <h2>Live photos</h2>
   <section>
-    <% if (!live.length) { %><p class="muted">Nothing live yet.</p><% } %>
-    <table>
+    <% if (!live.length) { %><p class="muted" style="margin:4px 0">Nothing live yet.</p><% } else { %>
+    <div class="tablewrap"><table>
       <% live.forEach((t) => { %>
       <tr>
-        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>"> <img class="thumb" src="<%= thumbOf(t.after_url) %>"></td>
-        <td><strong><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
-        <td><form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete" onsubmit="return confirm('Remove this photo pair from the live gallery?')"><button class="danger">Remove</button></form></td>
+        <td><img class="thumb" src="<%= thumbOf(t.before_url) %>" alt=""> <img class="thumb" src="<%= thumbOf(t.after_url) %>" alt=""></td>
+        <td><strong style="color:var(--ink)"><%= t.biz_name %></strong><br><span class="muted"><%= t.caption || t.service %></span></td>
+        <td><form class="inline" method="post" action="/admin/transformations/<%= t.id %>/delete" onsubmit="return confirm('Remove this photo pair from the live gallery?')"><button class="danger sm">Remove</button></form></td>
       </tr>
       <% }) %>
-    </table>
+    </table></div>
+    <% } %>
   </section>
 
   <h2>Leads</h2>
   <section>
-    <% if (!leads.length) { %><p class="muted">No leads yet.</p><% } %>
-    <table>
+    <% if (!leads.length) { %><p class="muted" style="margin:4px 0">No leads yet.</p><% } else { %>
+    <div class="tablewrap"><table>
       <tr><th>When</th><th>Business</th><th>Lead</th><th>Details</th><th>Status</th></tr>
       <% leads.forEach((l) => { %>
       <tr>
-        <td class="muted"><%= l.created_at %></td>
+        <td class="muted" style="white-space:nowrap"><%= l.created_at %></td>
         <td><%= l.biz_name %></td>
-        <td><strong><%= l.name %></strong><br><%= l.phone %></td>
+        <td><strong style="color:var(--ink)"><%= l.name %></strong><br><%= l.phone %></td>
         <td><%= [l.service, l.address, l.message].filter(Boolean).join(' · ') %><br><span class="muted">source: <%= l.source %></span></td>
         <td>
           <form method="post" action="/admin/leads/<%= l.id %>/status">
-            <select name="status" onchange="this.form.submit()">
+            <select name="status" class="st st-<%= l.status %>" onchange="this.form.submit()">
               <% ['new','booked','lost'].forEach((s) => { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% }) %>
             </select>
           </form>
         </td>
       </tr>
       <% }) %>
-    </table>
+    </table></div>
+    <% } %>
   </section>
 </main>
 </body>
