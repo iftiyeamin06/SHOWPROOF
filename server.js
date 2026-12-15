@@ -9,6 +9,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const UPLOADS_DIR = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : path.join(DATA_DIR, 'uploads');
 
+// On Render, a missing DATABASE_URL would silently fall back to ephemeral local
+// SQLite and wipe data on redeploy — fail the deploy instead. (RENDER is set
+// automatically by Render; NODE_ENV is not set in render.yaml.)
+if ((process.env.RENDER || process.env.NODE_ENV === 'production') && !process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is required in production — refusing to fall back to local SQLite');
+}
+
 // Postgres (Neon) when DATABASE_URL is set, SQLite file otherwise. See db.js.
 const db = await createDb({ sqlitePath: path.join(DATA_DIR, 'showproof.sqlite') });
 setDb(db); // enables Postgres-blob image storage when no R2 credentials are set
@@ -65,7 +72,10 @@ function rateLimit(max, windowMs = 60000) {
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'showproof-dev-change-me';
 function requireAdmin(req, res, next) {
-  const [u, p] = Buffer.from(req.headers.authorization?.split(' ')[1] || '', 'base64').toString().split(':');
+  const creds = Buffer.from(req.headers.authorization?.split(' ')[1] || '', 'base64').toString();
+  const sep = creds.indexOf(':');
+  const u = sep >= 0 ? creds.slice(0, sep) : creds;
+  const p = sep >= 0 ? creds.slice(sep + 1) : '';
   if (u === ADMIN_USER && p === ADMIN_PASS) return next();
   res.setHeader('WWW-Authenticate', 'Basic realm="ShowProof Admin"');
   return res.status(401).send('Admin login required');
